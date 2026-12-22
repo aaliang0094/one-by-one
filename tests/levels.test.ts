@@ -1,6 +1,6 @@
 /**
  * 关卡与解法脚本测试（Agent D）
- * - 2 关按 01..02 顺序导出（1-1 人梯、1-2 填坑），格式通过 validateLevel；
+ * - 3 关按 01..03 顺序导出（1-1 人梯、1-2 填坑、1-3 五子登科），格式通过 validateLevel；
  * - levels/solutions.json 的按键宏脚本能以 <= par 个自己过关（且恰好用掉 par 个自己）、不卡死；
  * - 单人简单脚本无法过关（守住 par 底线）；
  * - 每关设计目标的结构性断言（台高、坑宽/深等）。
@@ -25,6 +25,7 @@ const solutions = solutionsJson as unknown as SolutionsFile;
 const EXPECTED = [
   { id: '1-1', name: '人梯', par: 3 },
   { id: '1-2', name: '填坑', par: 2 },
+  { id: '1-3', name: '五子登科', par: 5 },
 ];
 
 function levelById(id: string): LevelDef {
@@ -46,8 +47,8 @@ function surfaceTopAt(level: LevelDef, col: number, fromRow = 0): number | null 
 }
 
 describe('关卡导出与格式', () => {
-  it('按 01..02 顺序导出 2 关，id / 名称 / par / 尺寸 / 限时符合设计', () => {
-    expect(LEVELS).toHaveLength(2);
+  it('按 01..03 顺序导出 3 关，id / 名称 / par / 尺寸 / 限时符合设计', () => {
+    expect(LEVELS).toHaveLength(3);
     LEVELS.forEach((lv, i) => {
       expect(lv.id).toBe(EXPECTED[i].id);
       expect(lv.name).toBe(EXPECTED[i].name);
@@ -85,7 +86,7 @@ describe('关卡导出与格式', () => {
 });
 
 describe('解法脚本（levels/solutions.json）', () => {
-  it('solutions.json 覆盖全部 2 关且脚本格式合法', () => {
+  it('solutions.json 覆盖全部 3 关且脚本格式合法', () => {
     expect(Object.keys(solutions.levels)).toEqual(LEVELS.map((lv) => lv.id));
     for (const lv of LEVELS) {
       const sol = solutions.levels[lv.id];
@@ -167,5 +168,33 @@ describe('各关设计目标的结构断言', () => {
     expect((lv.exit.y + lv.exit.h) * TILE).toBe(platformTop);
     // 台子左侧是一整面墙（从台面一直实心到底部地面），只能从上方上去
     for (let y = 10; y < lv.height; y++) expect(tileAt(lv, 6, y)).toBe('#');
+  });
+
+  it('1-3 五子登科（5 倍难度）：压力板+门、3 格宽 2 格深尖刺坑、4 格高塔，最少 5 个自己', () => {
+    const lv = levelById('1-3');
+    expect(lv.par).toBe(5);
+    // 压力板在门之前，门在出口之前；门上方是实心墙（跳不过去），门洞本身为空
+    expect(lv.plates).toHaveLength(1);
+    expect(lv.doors).toHaveLength(1);
+    const plate = lv.plates![0];
+    const door = lv.doors![0];
+    expect(plate.targets).toContain(door.id);
+    expect(plate.x + plate.w).toBeLessThanOrEqual(door.x);
+    expect(door.x + door.w).toBeLessThanOrEqual(lv.exit.x);
+    for (let y = 0; y < door.y; y++) expect(tileAt(lv, door.x, y)).toBe('#');
+    for (let y = door.y; y < door.y + door.h; y++) expect(tileAt(lv, door.x, y)).toBe('.');
+    // 3 格宽、2 格深的尖刺坑（坑底一行 ^），右岸比左地面高 1 格
+    for (const c of [3, 4, 5]) {
+      expect(tileAt(lv, c, 13)).toBe('.');
+      expect(tileAt(lv, c, 14)).toBe('^');
+    }
+    expect(surfaceTopAt(lv, 1)).toBe(13 * TILE);
+    expect(surfaceTopAt(lv, 6)).toBe(12 * TILE);
+    // 出口在 4 格高的塔顶，塔墙从塔顶一直实心到底（只能靠叠罗汉上去）
+    const rightGroundTop = surfaceTopAt(lv, 8)!;
+    const towerTop = surfaceTopAt(lv, 10)!;
+    expect(rightGroundTop - towerTop).toBe(4 * TILE);
+    expect((lv.exit.y + lv.exit.h) * TILE).toBe(towerTop);
+    for (let y = 8; y < lv.height; y++) expect(tileAt(lv, 10, y)).toBe('#');
   });
 });

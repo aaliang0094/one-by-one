@@ -1,7 +1,8 @@
 /**
- * 2 个关卡：按 01..02 顺序导出 LEVELS: LevelDef[]。
+ * 3 个关卡：按 01..03 顺序导出 LEVELS: LevelDef[]。
  *   01.json → 1-1 人梯（par 3）
  *   02.json → 1-2 填坑（par 2）
+ *   03.json → 1-3 五子登科（par 5，5 倍难度：压力板开门 + 尖刺坑 + 4 格高塔叠罗汉）
  *
  * JSON 由 TypeScript 推断出的类型较宽（字符串不会收窄成 'x' | 'y' 等联合类型，
  * 缺省的可选字段也不会出现），这里统一断言为 LevelDef；真正的合法性由 src/core/level.ts 的
@@ -10,10 +11,11 @@
 import type { LevelDef } from '../src/core/types';
 import raw01 from './01.json';
 import raw02 from './02.json';
+import raw03 from './03.json';
 
 /** JSON 原始对象 → LevelDef（类型断言；运行期格式由 validateLevel 保证） */
 function asLevel(raw: unknown): LevelDef {
   return raw as LevelDef;
 }
 
-export const LEVELS: LevelDef[] = [asLevel(raw01), asLevel(raw02)];
+export const LEVELS: LevelDef[] = [asLevel(raw01), asLevel(raw02), asLevel(raw03)];
