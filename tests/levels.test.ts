@@ -25,7 +25,7 @@ const solutions = solutionsJson as unknown as SolutionsFile;
 const EXPECTED = [
   { id: '1-1', name: '人梯', par: 2 },
   { id: '1-2', name: '填坑', par: 3 },
-  { id: '1-3', name: '五子登科', par: 4 },
+  { id: '1-3', name: '五子登科', par: 5 },
 ];
 
 function levelById(id: string): LevelDef {
@@ -172,9 +172,9 @@ describe('各关设计目标的结构断言', () => {
     for (let y = 10; y < lv.height; y++) expect(tileAt(lv, 6, y)).toBe('#');
   });
 
-  it('1-3 五子登科：压力板+门、3 格宽 2 格深尖刺坑、4 格高塔，最少 4 个自己', () => {
+  it('1-3 五子登科：压力板+门、4 格宽 2 格深尖刺坑、右岸高 2 格、4 格高塔，最少 5 个自己', () => {
     const lv = levelById('1-3');
-    expect(lv.par).toBe(4);
+    expect(lv.par).toBe(5);
     // 压力板在门之前，门在出口之前；门上方是实心墙（跳不过去），门洞本身为空
     expect(lv.plates).toHaveLength(1);
     expect(lv.doors).toHaveLength(1);
@@ -185,18 +185,19 @@ describe('各关设计目标的结构断言', () => {
     expect(door.x + door.w).toBeLessThanOrEqual(lv.exit.x);
     for (let y = 0; y < door.y; y++) expect(tileAt(lv, door.x, y)).toBe('#');
     for (let y = door.y; y < door.y + door.h; y++) expect(tileAt(lv, door.x, y)).toBe('.');
-    // 3 格宽、2 格深的尖刺坑（坑底一行 ^），右岸比左地面高 1 格
-    for (const c of [3, 4, 5]) {
+    // 4 格宽、2 格深的尖刺坑（坑底一行 ^），右岸比左地面高 2 格
+    for (const c of [3, 4, 5, 6]) {
       expect(tileAt(lv, c, 13)).toBe('.');
       expect(tileAt(lv, c, 14)).toBe('^');
     }
     expect(surfaceTopAt(lv, 1)).toBe(13 * TILE);
-    expect(surfaceTopAt(lv, 6)).toBe(12 * TILE);
-    // 出口在 4 格高的塔顶，塔墙从塔顶一直实心到底（只能靠叠罗汉上去）
-    const rightGroundTop = surfaceTopAt(lv, 8)!;
+    expect(surfaceTopAt(lv, 8)).toBe(11 * TILE);
+    expect(surfaceTopAt(lv, 1)! - surfaceTopAt(lv, 8)!).toBe(2 * TILE);
+    // 出口在 4 格高的塔顶，塔墙从塔顶一直实心到底（只能靠分身上去）
+    const rightBankTop = surfaceTopAt(lv, 8)!;
     const towerTop = surfaceTopAt(lv, 10)!;
-    expect(rightGroundTop - towerTop).toBe(4 * TILE);
+    expect(rightBankTop - towerTop).toBe(4 * TILE);
     expect((lv.exit.y + lv.exit.h) * TILE).toBe(towerTop);
-    for (let y = 8; y < lv.height; y++) expect(tileAt(lv, 10, y)).toBe('#');
+    for (let y = 7; y < lv.height; y++) expect(tileAt(lv, 10, y)).toBe('#');
   });
 });
