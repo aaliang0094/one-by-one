@@ -23,9 +23,9 @@ const solutions = solutionsJson as unknown as SolutionsFile;
 
 /** 设计目标（docs/DEV.md 第 8 节） */
 const EXPECTED = [
-  { id: '1-1', name: '人梯', par: 3 },
-  { id: '1-2', name: '填坑', par: 2 },
-  { id: '1-3', name: '五子登科', par: 5 },
+  { id: '1-1', name: '人梯', par: 2 },
+  { id: '1-2', name: '填坑', par: 3 },
+  { id: '1-3', name: '五子登科', par: 4 },
 ];
 
 function levelById(id: string): LevelDef {
@@ -131,34 +131,36 @@ describe('解法脚本（levels/solutions.json）', () => {
 });
 
 describe('各关设计目标的结构断言', () => {
-  it('1-2 填坑：3 格宽、2 格深的尖刺坑（坑底一行 ^），右岸比左地面高 1 格（防止土狼跳单人跨过）', () => {
+  it('1-2 填坑：4 格宽、2 格深的尖刺坑（坑底一行 ^），右岸比左地面高 2 格（坑里要叠两个分身）', () => {
     const lv = levelById('1-2');
-    const pitCols = [4, 5, 6];
-    // 坑宽 3 格：第 13 行为空、第 14 行整行为尖刺
+    const pitCols = [4, 5, 6, 7];
+    // 坑宽 4 格：第 13 行为空、第 14 行整行为尖刺
     for (const c of pitCols) {
       expect(tileAt(lv, c, 13)).toBe('.');
       expect(tileAt(lv, c, 14)).toBe('^');
     }
-    // 坑两侧（第 3、7 列）是实心地面
-    for (const c of [3, 7]) {
+    // 坑两侧（第 3、8 列）是实心地面
+    for (const c of [3, 8]) {
       expect(tileAt(lv, c, 13)).toBe('#');
       expect(tileAt(lv, c, 14)).toBe('#');
     }
     // 坑深 2 格：坑内从左侧地面往下连续 2 行都不是实心（第 13、14 行，直到底部边界）
     const leftGroundTop = surfaceTopAt(lv, 1)!;
-    const rightBankTop = surfaceTopAt(lv, 8)!;
+    const rightBankTop = surfaceTopAt(lv, 9)!;
     expect(leftGroundTop).toBe(13 * TILE);
-    expect(rightBankTop).toBe(12 * TILE);
-    expect(leftGroundTop - rightBankTop).toBe(TILE);
+    expect(rightBankTop).toBe(11 * TILE);
+    expect(leftGroundTop - rightBankTop).toBe(2 * TILE);
     const pitTop = leftGroundTop;
     const depthRows = Array.from({ length: lv.height }, (_, y) => y).filter(
       (y) => y * TILE >= pitTop && tileAt(lv, 5, y) !== '#',
     );
     expect(depthRows).toEqual([13, 14]);
     expect((lv.exit.y + lv.exit.h) * TILE).toBe(rightBankTop);
+    // 单跳够不着：右岸比左地面高 2 格（64px）且坑宽 4 格，单人跳不过去
+    expect(lv.par).toBe(3);
   });
 
-  it('1-1 人梯：出口在高 4 格的台子上（两个分身叠罗汉才够得着）', () => {
+  it('1-1 人梯：出口在高 4 格的台子上（par 2：空中定格的分身 + 自己）', () => {
     const lv = levelById('1-1');
     const floorTop = surfaceTopAt(lv, 1);
     const platformTop = surfaceTopAt(lv, 8);
@@ -170,9 +172,9 @@ describe('各关设计目标的结构断言', () => {
     for (let y = 10; y < lv.height; y++) expect(tileAt(lv, 6, y)).toBe('#');
   });
 
-  it('1-3 五子登科（5 倍难度）：压力板+门、3 格宽 2 格深尖刺坑、4 格高塔，最少 5 个自己', () => {
+  it('1-3 五子登科：压力板+门、3 格宽 2 格深尖刺坑、4 格高塔，最少 4 个自己', () => {
     const lv = levelById('1-3');
-    expect(lv.par).toBe(5);
+    expect(lv.par).toBe(4);
     // 压力板在门之前，门在出口之前；门上方是实心墙（跳不过去），门洞本身为空
     expect(lv.plates).toHaveLength(1);
     expect(lv.doors).toHaveLength(1);
