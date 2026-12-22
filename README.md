@@ -18,7 +18,7 @@
 npm install
 npm run dev              # 本地浏览器试玩（http://localhost:5173）
 npm run typecheck        # 类型检查
-npm test                 # 单元测试（core + levels，共 66 个用例）
+npm test                 # 单元测试（core + levels + audio，共 75 个用例）
 npm run validate:levels  # 关卡格式 + 解法脚本 + 单人速通扫描
 npm run build            # 构建到 dist/web
 ```
@@ -27,8 +27,8 @@ npm run build            # 构建到 dist/web
 
 ## 操作
 
-- 键盘：`A/D` 或 `←/→` 移动，`空格/↑/W` 跳，`S/F/Shift` 定格，`R` 重开本关，`Esc` 返回，`Enter` 开始/下一关
-- 触屏：底部 ◀ ▶ 移动、跳、定格；右上角 重开/返回
+- 键盘：`A/D` 或 `←/→` 移动，`空格/↑/W` 跳，`S/F/Shift` 定格，`R` 重开本关，`Esc` 返回，`Enter` 开始/下一关，`M` 静音
+- 触屏：底部 ◀ ▶ 移动、跳、定格；右上角 重开/返回；喇叭按钮切换静音（菜单右上角 / 游玩计时条右侧）
 
 ## 关卡（v0.5，共 3 关）
 
@@ -44,11 +44,12 @@ npm run build            # 构建到 dist/web
 src/core/       确定性模拟（sim）、录制/分身（recorder）、评分、关卡校验
 src/game/       游戏状态机（菜单 / 游玩 / 结算、定格与死亡过渡、最佳纪录）
 src/platform/   平台适配接口 + Web 实现（后续 wx.ts / tt.ts）
+src/audio/      程序化音效与背景音乐（Web Audio 合成，零音频文件）
 src/render/     Canvas 2D 渲染（菜单 / 游玩 / 结算，无外部素材）
 src/ui/layout.ts 按钮布局契约（渲染与命中测试共用）
 levels/         3 个关卡 JSON + 解法脚本 + 共用回放校验
 tools/          关卡校验 CLI
-tests/          core 与 levels 单元测试（vitest）
+tests/          core / levels / audio 单元测试（vitest）
 docs/           开发文档与截图
 ```
 
@@ -59,4 +60,5 @@ docs/           开发文档与截图
 - [x] 游戏状态机 / Web 适配 / 入口
 - [x] Canvas 渲染（菜单 / 游玩 / 结算）
 - [x] 3 个关卡 + 解法校验（10 个测试，3/3 关通过）
+- [x] 音效与背景音乐（Web Audio 程序化合成，静音按钮 + M 键，静音状态持久化）
 - [ ] 微信 / 抖音小游戏适配（后续：`wx.ts` / `tt.ts`、分享、激励视频、排行榜）

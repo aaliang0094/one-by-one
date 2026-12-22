@@ -34,11 +34,23 @@ export type GameAction =
   /** 结算：再试一次（本关从头） */
   | { type: 'retry' };
 
+/** 游戏层事件（供 main 驱动音效等表现层反馈；不参与游戏逻辑） */
+export type GameEvent =
+  | 'ui' // 菜单 / 按钮操作（选关、开始、重开、返回、下一关、再试一次）
+  | 'jump' // 当前角色起跳
+  | 'land' // 当前角色落地
+  | 'freeze' // 主动「定格」留下分身
+  | 'death' // 死亡留下分身
+  | 'timeout' // 超时留下分身
+  | 'win'; // 过关
+
 export interface Game {
   getView(): GameView;
   /** 推进一个固定 tick（1/60s），由 main 的累加器调用 */
   step(): void;
   dispatch(action: GameAction): void;
+  /** 取出并清空自上次调用以来产生的事件 */
+  drainEvents(): GameEvent[];
 }
 
 type FlashKind = 'none' | 'ghost' | 'dead';
@@ -89,6 +101,11 @@ export function createGame(adapter: PlatformAdapter, levels: LevelDef[]): Game {
   let flash: FlashKind = 'none';
   let flashTicks = 0;
   let result: LevelResult | null = null;
+  const events: GameEvent[] = [];
+
+  function emit(e: GameEvent): void {
+    if (events.length < 64) events.push(e);
+  }
 
   // ---- 辅助 ----
 
@@ -163,9 +180,18 @@ export function createGame(adapter: PlatformAdapter, levels: LevelDef[]): Game {
       if (!recorder) return;
       const jump = pendingJump;
       pendingJump = false;
+      const prevVy = state.player.vy;
+      const prevGrounded = state.player.grounded;
+      const prevTick = state.tick;
       state = stepSim(state, level, { left: heldLeft, right: heldRight, jump });
       sim = state;
       recorder.record(state);
+      // 起跳：vy 从 >=0 变为负；落地：grounded 从 false 变 true（跳过出生第 1 tick 的落定）
+      if (state.player.vy < 0 && prevVy >= 0) {
+        emit('jump');
+      } else if (!prevGrounded && state.player.grounded && prevTick > 2) {
+        emit('land');
+      }
     }
 
     // 按本 tick 结束后的状态结算
@@ -175,6 +201,7 @@ export function createGame(adapter: PlatformAdapter, levels: LevelDef[]): Game {
         ghosts.push(recorder.commit());
         recorder = null;
       }
+      emit(state.status === 'dead' ? 'death' : 'timeout');
       flash = 'dead';
       flashTicks = FLASH_TICKS;
       haptic();
@@ -198,6 +225,7 @@ export function createGame(adapter: PlatformAdapter, levels: LevelDef[]): Game {
         isNewBest,
       };
       screen = 'levelClear';
+      emit('win');
       haptic();
     }
   }
@@ -226,6 +254,7 @@ export function createGame(adapter: PlatformAdapter, levels: LevelDef[]): Game {
         if (screen === 'playing' && flashTicks === 0 && sim !== null && sim.status === 'running' && recorder !== null) {
           ghosts.push(recorder.commit());
           recorder = null;
+          emit('freeze');
           flash = 'ghost';
           flashTicks = FLASH_TICKS;
           haptic();
@@ -235,27 +264,32 @@ export function createGame(adapter: PlatformAdapter, levels: LevelDef[]): Game {
       case 'restart':
         if (screen === 'playing') {
           startFresh();
+          emit('ui');
         }
         break;
 
       case 'back':
+        if (screen !== 'menu') emit('ui');
         goMenu();
         break;
 
       case 'start':
         if (screen === 'menu') {
           startFresh();
+          emit('ui');
         }
         break;
 
       case 'select-level':
         if (screen === 'menu' && Number.isInteger(action.index) && action.index >= 0 && action.index < levels.length) {
           levelIndex = action.index;
+          emit('ui');
         }
         break;
 
       case 'next':
         if (screen === 'levelClear') {
+          emit('ui');
           if (levelIndex + 1 < levels.length) {
             levelIndex++;
             startFresh();
@@ -268,6 +302,7 @@ export function createGame(adapter: PlatformAdapter, levels: LevelDef[]): Game {
       case 'retry':
         if (screen === 'levelClear') {
           startFresh();
+          emit('ui');
         }
         break;
     }
@@ -308,5 +343,11 @@ export function createGame(adapter: PlatformAdapter, levels: LevelDef[]): Game {
     };
   }
 
-  return { getView, step, dispatch };
+  function drainEvents(): GameEvent[] {
+    const out = events.slice();
+    events.length = 0;
+    return out;
+  }
+
+  return { getView, step, dispatch, drainEvents };
 }

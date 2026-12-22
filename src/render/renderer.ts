@@ -14,9 +14,13 @@ import { nowSeconds, clamp01 } from './theme';
 import { drawMenuScene } from './menu';
 import { drawPlayScene } from './play';
 import { drawResultOverlay } from './result';
+import { drawMuteButton } from './mute';
+import { muteButtonFor } from '../ui/layout';
 
 export interface Renderer {
   render(view: GameView): void;
+  /** 设置静音图标状态（由 main 在初始化与切换静音时调用） */
+  setMuted(muted: boolean): void;
 }
 
 /** 定格/死亡反馈的持续时长（秒），与游戏层 FLASH_TICKS 一致 */
@@ -46,6 +50,7 @@ export function createRenderer(canvas: HTMLCanvasElement, adapter: PlatformAdapt
   // GameView 只给出 flash 状态，不给出已持续时长；渲染器内部记录 flash 起点用于扩散/暗角动画
   let lastFlashKey = '';
   let flashStartedAt = 0;
+  let muted = false;
 
   function render(view: GameView): void {
     // 视口 dpr 变化（例如窗口拖到另一块屏幕）时同步画布像素尺寸
@@ -103,8 +108,15 @@ export function createRenderer(canvas: HTMLCanvasElement, adapter: PlatformAdapt
         break;
     }
 
+    // 静音按钮始终画在最上层（结算遮罩之上也可见）
+    drawMuteButton(ctx, muteButtonFor(view.screen), muted);
+
     ctx.restore();
   }
 
-  return { render };
+  function setMuted(next: boolean): void {
+    muted = next;
+  }
+
+  return { render, setMuted };
 }

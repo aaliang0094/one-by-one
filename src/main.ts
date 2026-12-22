@@ -6,9 +6,10 @@
  */
 import './style.css';
 import { DT, VIEW_H, VIEW_W } from './core/constants';
-import { createGame } from './game/game';
+import { createGame, type GameEvent } from './game/game';
 import { createWebAdapter } from './platform/web';
 import { createRenderer } from './render/renderer';
+import { createAudio, type SfxName } from './audio/audio';
 import { LEVELS } from '../levels/index';
 import {
   BUTTONS,
@@ -16,6 +17,7 @@ import {
   MENU_START_BUTTON,
   RESULT_BUTTONS,
   hitTest,
+  muteButtonFor,
 } from './ui/layout';
 import type { UiButton } from './ui/layout';
 
@@ -32,6 +34,29 @@ const canvas: HTMLCanvasElement = canvasEl;
 const adapter = createWebAdapter();
 const renderer = createRenderer(canvas, adapter);
 const game = createGame(adapter, LEVELS);
+const audio = createAudio({
+  storageGet: (key) => adapter.storageGet(key),
+  storageSet: (key, value) => adapter.storageSet(key, value),
+});
+audio.setScene('menu');
+renderer.setMuted(audio.isMuted());
+
+/** 游戏事件 → 音效 */
+const SFX_BY_EVENT: Record<GameEvent, SfxName> = {
+  ui: 'click',
+  jump: 'jump',
+  land: 'land',
+  freeze: 'freeze',
+  death: 'death',
+  timeout: 'timeout',
+  win: 'win',
+};
+
+/** 切换静音（按钮 / M 键共用） */
+function toggleMute(): void {
+  const muted = audio.toggleMuted();
+  renderer.setMuted(muted);
+}
 
 /** 帧间隔上限（秒）：避免切后台恢复后一次性补太多 tick */
 const MAX_FRAME_DT = 0.1;
@@ -94,6 +119,8 @@ window.addEventListener('keydown', (e) => {
   // 带 Ctrl / Cmd / Alt 的组合键（如刷新）交还给浏览器
   if (e.ctrlKey || e.metaKey || e.altKey) return;
 
+  audio.unlock(); // 首次按键手势解锁音频
+
   const code = e.code;
   if (PREVENT_CODES.has(code)) e.preventDefault();
 
@@ -114,6 +141,11 @@ window.addEventListener('keydown', (e) => {
 
   // 以下动作均为边沿触发：忽略长按 repeat
   if (e.repeat) return;
+
+  if (code === 'KeyM') {
+    toggleMute();
+    return;
+  }
 
   if (JUMP_CODES.has(code)) {
     game.dispatch({ type: 'jump' });
@@ -172,11 +204,19 @@ function onPointerDown(e: PointerEvent): void {
   // 鼠标只响应左键；触摸 / 触控笔全部响应
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   e.preventDefault();
+  audio.unlock(); // 首次点击/触摸手势解锁音频
 
   const pos = toLogical(e);
   if (!pos) return;
 
   const screen = game.getView().screen;
+
+  // 静音按钮：所有画面通用，优先命中
+  if (hitTest(muteButtonFor(screen), pos.x, pos.y)) {
+    pointerButtons.set(e.pointerId, 'mute');
+    toggleMute();
+    return;
+  }
 
   if (screen === 'menu') {
     for (let i = 0; i < MENU_LEVEL_BUTTONS.length; i++) {
@@ -267,7 +307,12 @@ function frame(now: number): void {
     accumulator -= DT;
   }
 
-  renderer.render(game.getView());
+  const view = game.getView();
+  for (const ev of game.drainEvents()) {
+    audio.play(SFX_BY_EVENT[ev]);
+  }
+  audio.setScene(view.screen === 'menu' ? 'menu' : 'game');
+  renderer.render(view);
   requestAnimationFrame(frame);
 }
 
@@ -275,9 +320,11 @@ function frame(now: number): void {
 adapter.onHide(() => {
   releaseAllInputs();
   lastTime = null;
+  audio.onHide();
 });
 adapter.onShow(() => {
   lastTime = null;
+  audio.onShow();
 });
 
 requestAnimationFrame(frame);

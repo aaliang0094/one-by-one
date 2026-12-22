@@ -99,11 +99,11 @@ export function drawMenuScene(ctx: CanvasRenderingContext2D, view: GameView, tim
   });
 
   // ---- 底部键盘操作提示 ----
-  drawText(ctx, '键盘 A/D 移动 · 空格跳 · S 定格 · R 重开', cx, 618, {
-    size: 12,
+  drawText(ctx, '键盘 A/D 移动 · 空格跳 · S 定格 · R 重开 · M 静音', cx, 618, {
+    size: 11.5,
     weight: 500,
     color: 'rgba(43, 45, 66, 0.52)',
-    maxWidth: 330,
+    maxWidth: 344,
   });
 }
 

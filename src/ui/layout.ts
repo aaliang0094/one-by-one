@@ -4,6 +4,7 @@
  * 两边必须引用本文件，不要各写一份坐标。
  */
 import { FIELD_X, FIELD_Y, FIELD_W, FIELD_H, VIEW_W, VIEW_H } from '../core/constants';
+import type { Screen } from '../core/types';
 
 export interface UiButton {
   id: string;
@@ -49,6 +50,15 @@ export const RESULT_BUTTONS: { next: UiButton; retry: UiButton } = {
   next: { id: 'next', label: '下一关', x: 36, y: 486, w: 134, h: 52 },
   retry: { id: 'retry', label: '再试一次', x: 190, y: 486, w: 134, h: 52 },
 };
+
+/** 静音按钮：菜单画面在右上角；游玩 / 结算画面在第二行右侧（计时条右端） */
+export const MUTE_BUTTON_MENU: UiButton = { id: 'mute', label: '音效', x: 314, y: 10, w: 32, h: 32 };
+export const MUTE_BUTTON_GAME: UiButton = { id: 'mute', label: '音效', x: 316, y: 50, w: 28, h: 28 };
+
+/** 按画面取静音按钮矩形（渲染与点击命中测试共用） */
+export function muteButtonFor(screen: Screen): UiButton {
+  return screen === 'menu' ? MUTE_BUTTON_MENU : MUTE_BUTTON_GAME;
+}
 
 /** 命中测试：点 (px, py) 是否在按钮内（逻辑坐标） */
 export function hitTest(b: UiButton, px: number, py: number): boolean {

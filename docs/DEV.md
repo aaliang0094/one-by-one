@@ -1,6 +1,6 @@
 # 《兄弟助我》开发文档（DEV）
 
-> 版本：v0.5（H5 MVP，3 关） · 更新：2026-12-22
+> 版本：v0.6（H5 MVP，3 关，音效与音乐） · 更新：2026-12-22
 > 本文档是脚手架契约，也是多 Agent 协同开发的唯一事实来源。所有实现必须遵守这里的类型、数值与接口；确需偏离时先在交付说明中写明。
 
 ---
@@ -29,7 +29,8 @@
 - 机关：实心方块、尖刺、压力板、门、移动平台（单向）
 - 流程：菜单（选关）→ 游玩 → 过关结算 → 下一关 / 再试一次；本地存档最佳“自己数”
 - 输入：键盘 + 触屏虚拟按键
-- 不在本次范围：音效、战绩卡、每日同题、微信/抖音适配、关卡编辑器
+- 音效与背景音乐：Web Audio 程序化合成（零音频文件），静音按钮 + M 键
+- 不在本次范围：战绩卡、每日同题、微信/抖音适配、关卡编辑器
 
 ---
 
@@ -52,8 +53,13 @@
 │   ├── platform/
 │   │   ├── adapter.ts              # [脚手架] 平台适配接口
 │   │   └── web.ts                  # [Agent B] Web 实现
+│   ├── audio/
+│   │   ├── music.ts                # 程序化背景音乐循环（八音盒风格，纯数据）
+│   │   ├── sfx.ts                  # 音效合成规格（click/jump/land/freeze/death/timeout/win）
+│   │   └── audio.ts                # 音频引擎：懒创建、手势解锁、音乐排程、静音持久化
 │   ├── render/
-│   │   └── renderer.ts             # [Agent C] Canvas 2D 渲染（菜单/游玩/结算全部画面）
+│   │   ├── renderer.ts             # [Agent C] Canvas 2D 渲染（菜单/游玩/结算全部画面）
+│   │   └── mute.ts                 # 静音按钮绘制
 │   ├── ui/
 │   │   ├── layout.ts               # [脚手架] 按钮矩形契约（渲染与命中测试共用）
 │   │   └── ...                     # [Agent C] 可选的绘制辅助
@@ -67,7 +73,8 @@
 │   └── validate-levels.ts          # [Agent D] 校验格式 + 回放解法脚本
 └── tests/
     ├── core.test.ts                # [Agent A]
-    └── levels.test.ts              # [Agent D]
+    ├── levels.test.ts              # [Agent D]
+    └── audio.test.ts               # 音频模块（FakeAudioContext）
 ```
 
 **依赖方向**：`core` ← `game` ← `main`；`core/types` + `ui/layout` + `platform/adapter` ← `render`。`core` 不得 import 任何 DOM / 平台 / 渲染代码。
@@ -404,6 +411,34 @@ export function createRenderer(canvas: HTMLCanvasElement, adapter: PlatformAdapt
 
 ---
 
+## 11.5 音效与音乐（`src/audio/`）
+
+全部用 Web Audio API 程序化合成，**不引入任何音频文件**（包体零增长、无版权素材）。
+
+### 模块
+
+| 文件 | 职责 |
+|---|---|
+| `src/audio/music.ts` | 背景音乐循环（纯数据，可测试）：8 小节 × 4 拍、84 BPM、C 大调五声音阶；和弦进行 C-C-Am-Am-F-F-G-G；三层音色 musicbox（主旋律）+ bass（低音）+ arp（分解和弦）；导出 `buildMusicLoop()`、`midiToFreq()`、`MUSIC_LOOP_SECONDS` |
+| `src/audio/sfx.ts` | 音效规格 `SFX_SPECS: Record<SfxName, ToneSpec[]>` 与 `playSfx(ctx, dest, name)`。音效：`click`（按钮）、`jump`（起跳）、`land`（落地）、`freeze`（定格留分身，两声铃音）、`death`（死亡）、`timeout`（超时）、`win`（过关琶音） |
+| `src/audio/audio.ts` | 音频引擎 `createAudio(options)`：`unlock()` / `play(name)` / `setScene('menu' | 'game' | 'none')` / `toggleMuted()` / `setMuted()` / `isMuted()` / `onHide()` / `onShow()` / `dispose()` |
+
+### 引擎要点
+
+- **懒创建 + 手势解锁**：AudioContext 在首次 `unlock()` 时才创建（浏览器自动播放策略要求用户手势）；`main.ts` 在 window keydown 与 canvas pointerdown 里调用 `unlock()`（幂等）。
+- **音乐排程**：每 90ms 用 `setInterval` 检查一次，把未来 0.35s 内的音符按 `AudioContext.currentTime` 排程（八音盒三角波 / 低音正弦 / 分解和弦正弦，指数衰减包络）。场景 `menu` 增益 0.55、`game` 0.4、`none` 停止排程。
+- **静音**：`toggleMuted()` 持久化到 `omm.mute.v1`（平台存储），主增益置 0 并停止音乐排程；新会话读取该 key 恢复静音状态。
+- **前后台**：`adapter.onHide → audio.onHide()` 挂起 AudioContext 并停止排程；`onShow` 恢复。
+- **音效触发**：`game.ts` 暴露 `drainEvents(): GameEvent[]`（`ui` / `jump` / `land` / `freeze` / `death` / `timeout` / `win`），`main.ts` 每帧取出并映射到 `SFX_BY_EVENT` 播放；`jump` 由 `vy` 从 >=0 变负判定，`land` 由 `grounded` 从 false 变 true 判定（跳过出生第 1 tick 的落定）。
+
+### 静音按钮与操作
+
+- 按钮矩形在 `src/ui/layout.ts`：`MUTE_BUTTON_MENU`（菜单右上角 314,10,32,32）、`MUTE_BUTTON_GAME`（游玩/结算第二行右侧 316,50,28,28），`muteButtonFor(screen)` 按画面取矩形；渲染器 `setMuted(bool)` + `drawMuteButton` 画喇叭图标（静音时变淡 + 红色斜杠），`main.ts` 用同一矩形做命中测试。
+- 游玩画面的计时条相应缩短为 x 100–312（`barW=212`）。
+- 键盘 `M` 任意画面切换静音。
+
+---
+
 ## 12. 测试与验收
 
 ### 必须通过的检查（集成时由集成方执行）
@@ -412,6 +447,7 @@ export function createRenderer(canvas: HTMLCanvasElement, adapter: PlatformAdapt
 2. `npm test`（vitest）全部通过：
    - `tests/core.test.ts`：确定性（同输入两次结果逐字段一致）、跳跃高度/跳距参考值、分身单向平台落地、压力板+门联动、尖刺/掉落死亡、超时、过关、录制回放（frames 长度与 final 一致、越界夹取）。
    - `tests/levels.test.ts`：3 关格式合法 + 解法脚本以 `<= par` 通关。
+   - `tests/audio.test.ts`：音乐循环与音效规格合法性；音频引擎懒创建、手势解锁、静音持久化、场景切换、前后台挂起/恢复（FakeAudioContext，不依赖真实音频设备）。
 3. `npm run validate:levels` 通过。
 4. `npm run build` 通过。
 5. `npm run dev` 浏览器可玩（集成方用 Playwright 截图验证菜单/游玩/结算三个画面）。

@@ -102,10 +102,10 @@ function drawTopBar(ctx: CanvasRenderingContext2D, view: GameView, time: number)
     'left',
   );
 
-  // 第二行右：计时条（x 100–348，y 64–72）
+  // 第二行右：计时条（x 100–312，y 64–72；右端留给静音按钮 316–344）
   const barX = 100;
   const barY = 64;
-  const barW = 248;
+  const barW = 212;
   const barH = 8;
   const timeLimit = level ? Math.max(0.001, level.timeLimit) : 1;
   const ratio = clamp01(view.remaining / timeLimit);
