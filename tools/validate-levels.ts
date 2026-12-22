@@ -3,7 +3,7 @@
  *
  * 用法：npx tsx tools/validate-levels.ts
  *
- * 对 5 关逐一执行：
+ * 对全部关卡（当前 2 关）逐一执行：
  *   1) validateLevel 格式校验（空数组 = 合法）；
  *   2) 回放 levels/solutions.json 的按键宏脚本：必须过关、用掉的自己数 <= par（且与脚本声明 / par 一致）、
  *      过程中不得出现连续 STUCK_TICKS(60) tick 状态无变化（卡死）；
@@ -139,7 +139,7 @@ function printReport(r: LevelReport, index: number, total: number): void {
 }
 
 function main(): void {
-  console.log('=== 《兄弟助我》关卡校验（levels/01..05.json + levels/solutions.json） ===');
+  console.log('=== 《兄弟助我》关卡校验（levels/01..02.json + levels/solutions.json） ===');
 
   const reports: LevelReport[] = LEVELS.map((lv) => checkLevel(lv));
   reports.forEach((r, i) => printReport(r, i, LEVELS.length));

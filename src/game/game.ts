@@ -44,7 +44,7 @@ export interface Game {
 type FlashKind = 'none' | 'ghost' | 'dead';
 
 /** 本地存档 key：JSON，形如 { "1-1": 2, "1-2": 3 } */
-const BEST_STORAGE_KEY = 'omm.best.v1';
+const BEST_STORAGE_KEY = 'omm.best.v2';
 
 /** 从存档读取最佳纪录；任何异常（无存档 / 损坏 / 存储不可用）都退化为空记录 */
 function loadBest(adapter: PlatformAdapter): Record<string, number> {

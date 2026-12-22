@@ -80,7 +80,7 @@ function drawTopBar(ctx: CanvasRenderingContext2D, view: GameView, time: number)
   drawButton(ctx, BUTTONS.back, { variant: 'ink', radius: 12, fontSize: 15, fontWeight: 700 });
   drawButton(ctx, BUTTONS.restart, { variant: 'ink', radius: 12, fontSize: 15, fontWeight: 700 });
 
-  // 中间标题：第 1-2 关 · 替身开门
+  // 中间标题：第 1-1 关 · 人梯
   const level = view.level;
   const title = level ? `第 ${level.id} 关 · ${level.name}` : '兄弟助我';
   drawText(ctx, title, VIEW_W / 2, 36, {

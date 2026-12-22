@@ -25,11 +25,11 @@ export const BUTTONS: Record<'left' | 'right' | 'freeze' | 'jump' | 'restart' | 
 
 export type ButtonId = keyof typeof BUTTONS;
 
-/** 菜单页：关卡选择按钮（5 个）与开始按钮 */
-export const MENU_LEVEL_BUTTONS: UiButton[] = Array.from({ length: 5 }, (_, i) => ({
+/** 菜单页：关卡选择按钮（当前 2 关，居中排布：x = 128 / 184）与开始按钮 */
+export const MENU_LEVEL_BUTTONS: UiButton[] = Array.from({ length: 2 }, (_, i) => ({
   id: `level-${i}`,
   label: `${i + 1}`,
-  x: 40 + i * 56,
+  x: 128 + i * 56,
   y: 300,
   w: 48,
   h: 48,

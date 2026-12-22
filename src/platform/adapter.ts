@@ -7,7 +7,7 @@ export type PlatformName = 'web' | 'wx' | 'tt';
 
 export interface SharePayload {
   title: string;
-  /** 例如 "level=1-3"，从分享卡片进入时可读取 */
+  /** 例如 "level=1-2"，从分享卡片进入时可读取 */
   query?: string;
   imageUrl?: string;
 }

@@ -1,6 +1,6 @@
 # 《兄弟助我》开发文档（DEV）
 
-> 版本：v0.1（H5 MVP） · 更新：2026-12-22
+> 版本：v0.2（H5 MVP，2 关） · 更新：2026-12-22
 > 本文档是脚手架契约，也是多 Agent 协同开发的唯一事实来源。所有实现必须遵守这里的类型、数值与接口；确需偏离时先在交付说明中写明。
 
 ---
@@ -25,7 +25,7 @@
 
 ### 本次 MVP 范围
 
-- 5 个关卡：`1-1 垫脚石`、`1-2 替身开门`、`1-3 三缺一`、`1-4 填坑`、`1-5 人梯`
+- 2 个关卡：`1-1 人梯`（原 1-5）、`1-2 填坑`（原 1-4）
 - 机关：实心方块、尖刺、压力板、门、移动平台（单向）
 - 流程：菜单（选关）→ 游玩 → 过关结算 → 下一关 / 再试一次；本地存档最佳“自己数”
 - 输入：键盘 + 触屏虚拟按键
@@ -60,7 +60,7 @@
 │   ├── main.ts                     # [Agent B] 入口：输入、RAF 循环、装配
 │   └── style.css                   # [Agent B] 页面样式
 ├── levels/
-│   ├── 01.json ... 05.json         # [Agent D] 关卡数据
+│   ├── 01.json、02.json            # [Agent D] 关卡数据（1-1 人梯、1-2 填坑）
 │   ├── index.ts                    # [Agent D] 导出 LEVELS: LevelDef[]
 │   └── solutions.json              # [Agent D] 每关可复现解法脚本
 ├── tools/
@@ -209,7 +209,7 @@ export function titleFor(bodyCount: number): string;                 // 1 孤勇
 ```json
 {
   "id": "1-1",
-  "name": "垫脚石",
+  "name": "人梯",
   "par": 2,
   "timeLimit": 10,
   "width": 11,
@@ -238,18 +238,17 @@ export function validateLevel(level: LevelDef): string[]; // 返回错误信息�
 export function parseLevel(raw: unknown): LevelDef;        // 校验失败时 throw Error（信息含所有错误）
 ```
 
-### 5 个关卡的设计目标（Agent D 负责落到具体坐标）
+### 关卡设计目标（当前 2 关）
+
+> v0.2 起只保留 2 关：原 `1-5 人梯` → 新 `1-1`，原 `1-4 填坑` → 新 `1-2`；原 `1-1 垫脚石`、`1-2 替身开门`、`1-3 三缺一` 已移除（数据与解法脚本可从 git 历史取回）。
 
 | 关卡 | 名称 | par | 要教/考的机制 | 约束 |
 |---|---|---|---|---|
-| 1-1 | 垫脚石 | 2 | 定格留下分身 → 踩分身头顶上 3 格高台 | 出口在高 3 格的台子上；1 个自己上不去 |
-| 1-2 | 替身开门 | 2 | 压力板 + 门：分身压住板，本体穿过门到出口 | 门关闭时挡路；压力板在门之前 |
-| 1-3 | 三缺一 | 3 | 两块压力板各控制一扇门（p1→d1、p2→d2，两扇并排组成双门闸）：两个分身各站一块，第三个自己过门 | sim 的门是 OR 语义（任一关联板压住即开），所以用两扇门等效实现 AND；1 个自己不可能同时压两块（感应区间隔 ≥ 脚宽） |
-| 1-4 | 填坑 | 2 | 掉进 2 格深、3 格宽的尖刺坑死亡 → 分身定格在坑里 → 踩着它跳出去 | 坑宽 3 格、深 2 格、坑底一行 `^`；**右岸比左岸高 1 格**（两侧同高时，土狼时间允许单人在坑沿起跳直接跨过 3 格坑，par 不成立） |
-| 1-5 | 人梯 | 3 | 两个分身叠罗汉（第二个站第一个头上），本体踩第二个头顶上 4 格高台 | 台高 4 格；从第二只分身头顶起跳的最高点离台面约 4.5px，需按住右起跳；需 3 个自己 |
+| 1-1 | 人梯 | 3 | 两个分身叠罗汉（第二个站第一个头上），本体踩第二个头顶上 4 格高台 | 台高 4 格；从第二只分身头顶起跳的最高点离台面约 4.5px，需按住右起跳；需 3 个自己 |
+| 1-2 | 填坑 | 2 | 掉进 2 格深、3 格宽的尖刺坑死亡 → 分身定格在坑里 → 踩着它跳出去 | 坑宽 3 格、深 2 格、坑底一行 `^`；**右岸比左岸高 1 格**（两侧同高时，土狼时间允许单人在坑沿起跳直接跨过 3 格坑，par 不成立） |
 
-**实现说明（v0.1 已落地）**：
-- 5 关均未使用移动平台（`platforms`），但 sim 与单测已覆盖该机关。
+**实现说明（v0.2 已落地）**：
+- 当前 2 关均未使用移动平台（`platforms`），但 sim 与单测已覆盖该机关。
 - `levels/solutions.json` 的按键宏格式：每次尝试是一串步骤 `{ hold: 'right'|'left'|'none', ticks, jump? }`（`jump:true` 在步骤第 1 个 tick 边沿起跳）、`{ wait: ticks }`、`{ freeze: true }`（本遍最后一步）。
 - 共用回放/校验逻辑在 `levels/replay.ts`（`tools/validate-levels.ts` 与 `tests/levels.test.ts` 共用）；校验器额外做「单人速通扫描」，确认 par≥2 的关卡无法用简单单人脚本通过。
 
@@ -288,7 +287,7 @@ export function createGame(adapter: PlatformAdapter, levels: LevelDef[]): Game;
 ### 内部状态与规则
 
 - 字段：`screen`（`'menu' | 'playing' | 'levelClear'`）、`levelIndex`、`best: Record<string, number>`、`sim: SimState | null`、`ghosts: Ghost[]`、`recorder: AttemptRecorder | null`、`heldLeft`、`heldRight`、`pendingJump`、`flash: 'none' | 'ghost' | 'dead'`、`flashTicks`、`result: LevelResult | null`。
-- **存档**：启动时从 `adapter.storageGet('omm.best.v1')` 读 JSON（try/catch）；`best` 变化时写回。进入菜单默认 `levelIndex = 0`（或上次进度，可选）。
+- **存档**：启动时从 `adapter.storageGet('omm.best.v2')` 读 JSON（try/catch）；`best` 变化时写回。进入菜单默认 `levelIndex = 0`（或上次进度，可选）。v0.2 因关卡重新编号把 key 从 `omm.best.v1` 升到 `v2`，避免旧关卡纪录串到新关卡。
 - **开始一关（fresh）**：`ghosts = []`；`sim = createSimState(level, ghosts)`；`recorder = createRecorder(1, level)` 并 `recorder.record(sim)`；`flash='none'`；`flashTicks=0`；`pendingJump=false`；`result=null`；`screen='playing'`。
 - **开始新的一遍（next attempt）**：`sim = createSimState(level, ghosts)`；`recorder = createRecorder(ghosts.length + 1, level)` 并 `record(sim)`；`pendingJump=false`。
 - **`step()`**：
@@ -376,13 +375,13 @@ export function createRenderer(canvas: HTMLCanvasElement, adapter: PlatformAdapt
 
 - 标题「兄弟助我」大字（居中，约 y=140），副标题「每重来一次，就多一个兄弟来帮你」（y=190）。
 - 玩法一句话提示（y=230 附近）：「死了别怕，上一遍的你会回来帮你」。
-- 关卡按钮：`MENU_LEVEL_BUTTONS`（1–5），选中的关卡高亮描边；若 `view.best[level.id]` 存在，在按钮下方小字显示 `×N`（最少自己数）。
+- 关卡按钮：`MENU_LEVEL_BUTTONS`（当前 2 关，居中排布），选中的关卡高亮描边；若 `view.best[level.id]` 存在，在按钮下方小字显示 `×N`（最少自己数）。
 - 开始按钮：`MENU_START_BUTTON`「开始游戏」。
 - 底部小字提示：`键盘 A/D 移动 · 空格跳 · S 定格 · R 重开`。
 
 ### 画面 2：游玩（`screen === 'playing'`）
 
-- 顶栏（0–80）：`BUTTONS.back`（返回）、`BUTTONS.restart`（重开）、中间标题 `第 1-2 关 · 替身开门`；第二行：左侧 `自己 × N`（N = `view.attempt`），右侧计时条（x 100–348，y 64–72，按 `remaining / timeLimit` 收缩）。
+- 顶栏（0–80）：`BUTTONS.back`（返回）、`BUTTONS.restart`（重开）、中间标题 `第 1-1 关 · 人梯`；第二行：左侧 `自己 × N`（N = `view.attempt`），右侧计时条（x 100–348，y 64–72，按 `remaining / timeLimit` 收缩）。
 - 关卡区域 `FIELD_RECT`（x=4, y=80, 352×480）：按 `view.sim` 与 `view.level` 绘制：
   - 瓦片：`#` 实心、`^` 尖刺三角（底部对齐格子，按 hitbox 比例画）、`. ` 空。
   - 压力板、门（`sim.doorsOpen` 决定开/关）、移动平台（`sim.platforms` 像素矩形，坐标加 `FIELD_X/FIELD_Y` 偏移）。
@@ -411,7 +410,7 @@ export function createRenderer(canvas: HTMLCanvasElement, adapter: PlatformAdapt
 1. `npm run typecheck`（`tsc --noEmit`）通过。
 2. `npm test`（vitest）全部通过：
    - `tests/core.test.ts`：确定性（同输入两次结果逐字段一致）、跳跃高度/跳距参考值、分身单向平台落地、压力板+门联动、尖刺/掉落死亡、超时、过关、录制回放（frames 长度与 final 一致、越界夹取）。
-   - `tests/levels.test.ts`：5 关格式合法 + 解法脚本以 `<= par` 通关。
+   - `tests/levels.test.ts`：2 关格式合法 + 解法脚本以 `<= par` 通关。
 3. `npm run validate:levels` 通过。
 4. `npm run build` 通过。
 5. `npm run dev` 浏览器可玩（集成方用 Playwright 截图验证菜单/游玩/结算三个画面）。
@@ -419,11 +418,8 @@ export function createRenderer(canvas: HTMLCanvasElement, adapter: PlatformAdapt
 ### 手动验收清单
 
 - 菜单能选关并开始；游玩中：移动、跳跃、定格、重开、返回都正常。
-- 1-1：第 1 遍定格，第 2 遍能踩着分身头上台过关，结算显示 2 个自己 / 最佳拍档 / 3 星 / 新纪录。
-- 1-2：分身压板 → 门开 → 本体过门。
-- 1-3：两个分身分别压两块板 → 两扇门都开 → 第 3 个自己过关（3 个自己 / 摇人高手）。
-- 1-4：跳进尖刺坑死亡 → 分身停在坑里 → 第 2 遍踩着它跳出。
-- 1-5：两个分身叠罗汉 → 第 3 个自己上台（3 个自己）。
+- 1-1 人梯：第 1 遍墙边定格，第 2 遍踩着分身①头顶定格，第 3 遍踩分身②头顶跳上 4 格高台（结算 3 个自己 / 摇人高手 / 3 星）。
+- 1-2 填坑：跳进尖刺坑死亡 → 分身停在坑里 → 第 2 遍踩着它跳出（结算 2 个自己 / 最佳拍档 / 3 星）。
 - 刷新页面后最佳纪录仍在（localStorage）。
 - 结算后「下一关」「再试一次」「返回」正常；最后一关「下一关」回菜单。
 
@@ -436,7 +432,7 @@ export function createRenderer(canvas: HTMLCanvasElement, adapter: PlatformAdapt
 | **A · core** | `src/core/sim.ts`、`recorder.ts`、`scoring.ts`、`level.ts`、`tests/core.test.ts` | 第 5–8 节全部逻辑 + 单测 | `npx tsc --noEmit`、`npx vitest run tests/core.test.ts` |
 | **B · client** | `src/game/game.ts`、`src/platform/web.ts`、`src/main.ts`、`src/style.css` | 第 9–10 节状态机、Web 适配、入口、样式 | `npx tsc --noEmit`（其余 Agent 文件缺失导致的报错可忽略，交付说明里列出） |
 | **C · render** | `src/render/renderer.ts`（可加 `src/render/*` 辅助文件、`src/ui/*` 绘制辅助，**不改 `src/ui/layout.ts`**） | 第 11 节全部画面 | `npx tsc --noEmit` |
-| **D · levels** | `levels/01.json`–`05.json`、`levels/index.ts`、`levels/solutions.json`、`tools/validate-levels.ts`、`tests/levels.test.ts` | 第 8 节 5 关 + 解法脚本 + 校验工具 | `npx tsx tools/validate-levels.ts`、`npx vitest run tests/levels.test.ts` |
+| **D · levels** | `levels/01.json`–`02.json`、`levels/index.ts`、`levels/solutions.json`、`tools/validate-levels.ts`、`tests/levels.test.ts` | 第 8 节 2 关 + 解法脚本 + 校验工具 | `npx tsx tools/validate-levels.ts`、`npx vitest run tests/levels.test.ts` |
 | **集成方** | 脚手架文件 + 集成修复 | 跑通全部检查 + 截图验收 | 全部命令 |
 
 **协作规则**

@@ -7,8 +7,9 @@
 竖屏单指解谜平台小游戏：每遍限时 10 秒，死亡、超时或主动「定格」后，这一遍的你会变成分身（“兄弟”）留场，下一遍同步重演并帮你过关（踩头、压压力板、开门）。用最少的“自己”过关。
 
 ![菜单](docs/screenshots/menu.png)
-![游玩](docs/screenshots/play-1-1.png)
-![结算](docs/screenshots/result-1-2.png)
+![1-1 人梯](docs/screenshots/play-1-1.png)
+![1-2 填坑](docs/screenshots/play-1-2.png)
+![结算](docs/screenshots/result-1-1.png)
 
 ## 开发
 
@@ -16,7 +17,7 @@
 npm install
 npm run dev              # 本地浏览器试玩（http://localhost:5173）
 npm run typecheck        # 类型检查
-npm test                 # 单元测试（core + levels，共 68 个用例）
+npm test                 # 单元测试（core + levels，共 65 个用例）
 npm run validate:levels  # 关卡格式 + 解法脚本 + 单人速通扫描
 npm run build            # 构建到 dist/web
 ```
@@ -28,15 +29,12 @@ npm run build            # 构建到 dist/web
 - 键盘：`A/D` 或 `←/→` 移动，`空格/↑/W` 跳，`S/F/Shift` 定格，`R` 重开本关，`Esc` 返回，`Enter` 开始/下一关
 - 触屏：底部 ◀ ▶ 移动、跳、定格；右上角 重开/返回
 
-## 关卡（v0.1 MVP）
+## 关卡（v0.2，共 2 关）
 
 | 关卡 | 名称 | 最少自己数 | 机制 |
 |---|---|---|---|
-| 1-1 | 垫脚石 | 2 | 定格留下分身，踩着它头上 3 格高台 |
-| 1-2 | 替身开门 | 2 | 分身压住压力板，本体穿过门 |
-| 1-3 | 三缺一 | 3 | 两个分身各压一块板，打开双门闸 |
-| 1-4 | 填坑 | 2 | 跳进尖刺坑“填坑”，踩着坑里的自己跳出去 |
-| 1-5 | 人梯 | 3 | 两个分身叠罗汉，本体踩着上 4 格高台 |
+| 1-1 | 人梯 | 3 | 两个分身叠罗汉，本体踩着上 4 格高台 |
+| 1-2 | 填坑 | 2 | 跳进尖刺坑“填坑”，踩着坑里的自己跳出去 |
 
 ## 目录
 
@@ -46,7 +44,7 @@ src/game/       游戏状态机（菜单 / 游玩 / 结算、定格与死亡过�
 src/platform/   平台适配接口 + Web 实现（后续 wx.ts / tt.ts）
 src/render/     Canvas 2D 渲染（菜单 / 游玩 / 结算，无外部素材）
 src/ui/layout.ts 按钮布局契约（渲染与命中测试共用）
-levels/         5 个关卡 JSON + 解法脚本 + 共用回放校验
+levels/         2 个关卡 JSON + 解法脚本 + 共用回放校验
 tools/          关卡校验 CLI
 tests/          core 与 levels 单元测试（vitest）
 docs/           开发文档与截图
@@ -58,5 +56,5 @@ docs/           开发文档与截图
 - [x] core 模拟 / 录制 / 评分 / 关卡校验（56 个单测）
 - [x] 游戏状态机 / Web 适配 / 入口
 - [x] Canvas 渲染（菜单 / 游玩 / 结算）
-- [x] 5 个关卡 + 解法校验（12 个测试，5/5 关通过）
+- [x] 2 个关卡 + 解法校验（9 个测试，2/2 关通过）
 - [ ] 微信 / 抖音小游戏适配（后续：`wx.ts` / `tt.ts`、分享、激励视频、排行榜）

@@ -1,15 +1,14 @@
 /**
  * 关卡与解法脚本测试（Agent D）
- * - 5 关按 01..05 顺序导出，格式通过 validateLevel；
+ * - 2 关按 01..02 顺序导出（1-1 人梯、1-2 填坑），格式通过 validateLevel；
  * - levels/solutions.json 的按键宏脚本能以 <= par 个自己过关（且恰好用掉 par 个自己）、不卡死；
  * - 单人简单脚本无法过关（守住 par 底线）；
- * - 每关设计目标的结构性断言（台高、坑宽/深、双门双板等）。
+ * - 每关设计目标的结构性断言（台高、坑宽/深等）。
  */
 import { describe, expect, it } from 'vitest';
-import { PLAYER_W, TILE, TICK_RATE } from '../src/core/constants';
+import { TILE, TICK_RATE } from '../src/core/constants';
 import { validateLevel } from '../src/core/level';
-import { getPlateRect } from '../src/core/sim';
-import type { LevelDef, Rect } from '../src/core/types';
+import type { LevelDef } from '../src/core/types';
 import { LEVELS } from '../levels/index';
 import solutionsJson from '../levels/solutions.json';
 import {
@@ -24,11 +23,8 @@ const solutions = solutionsJson as unknown as SolutionsFile;
 
 /** 设计目标（docs/DEV.md 第 8 节） */
 const EXPECTED = [
-  { id: '1-1', name: '垫脚石', par: 2 },
-  { id: '1-2', name: '替身开门', par: 2 },
-  { id: '1-3', name: '三缺一', par: 3 },
-  { id: '1-4', name: '填坑', par: 2 },
-  { id: '1-5', name: '人梯', par: 3 },
+  { id: '1-1', name: '人梯', par: 3 },
+  { id: '1-2', name: '填坑', par: 2 },
 ];
 
 function levelById(id: string): LevelDef {
@@ -49,13 +45,9 @@ function surfaceTopAt(level: LevelDef, col: number, fromRow = 0): number | null 
   return null;
 }
 
-function overlaps(a: Rect, b: Rect): boolean {
-  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-}
-
 describe('关卡导出与格式', () => {
-  it('按 01..05 顺序导出 5 关，id / 名称 / par / 尺寸 / 限时符合设计', () => {
-    expect(LEVELS).toHaveLength(5);
+  it('按 01..02 顺序导出 2 关，id / 名称 / par / 尺寸 / 限时符合设计', () => {
+    expect(LEVELS).toHaveLength(2);
     LEVELS.forEach((lv, i) => {
       expect(lv.id).toBe(EXPECTED[i].id);
       expect(lv.name).toBe(EXPECTED[i].name);
@@ -93,7 +85,7 @@ describe('关卡导出与格式', () => {
 });
 
 describe('解法脚本（levels/solutions.json）', () => {
-  it('solutions.json 覆盖全部 5 关且脚本格式合法', () => {
+  it('solutions.json 覆盖全部 2 关且脚本格式合法', () => {
     expect(Object.keys(solutions.levels)).toEqual(LEVELS.map((lv) => lv.id));
     for (const lv of LEVELS) {
       const sol = solutions.levels[lv.id];
@@ -138,63 +130,8 @@ describe('解法脚本（levels/solutions.json）', () => {
 });
 
 describe('各关设计目标的结构断言', () => {
-  it('1-1 垫脚石：出口在高 3 格的台子上', () => {
-    const lv = levelById('1-1');
-    const floorTop = surfaceTopAt(lv, 1);
-    const platformTop = surfaceTopAt(lv, 8);
-    expect(floorTop).toBe(14 * TILE);
-    expect(platformTop).toBe(11 * TILE);
-    expect(floorTop! - platformTop!).toBe(3 * TILE);
-    expect((lv.exit.y + lv.exit.h) * TILE).toBe(platformTop);
-  });
-
-  it('1-2 替身开门：压力板在门之前、门在出口之前，门上方是实心墙（跳不过去）', () => {
+  it('1-2 填坑：3 格宽、2 格深的尖刺坑（坑底一行 ^），右岸比左地面高 1 格（防止土狼跳单人跨过）', () => {
     const lv = levelById('1-2');
-    expect(lv.plates).toHaveLength(1);
-    expect(lv.doors).toHaveLength(1);
-    const plate = lv.plates![0];
-    const door = lv.doors![0];
-    expect(plate.targets).toContain(door.id);
-    expect(plate.x + plate.w).toBeLessThanOrEqual(door.x);
-    expect(door.x + door.w).toBeLessThanOrEqual(lv.exit.x);
-    // 门洞本身是空的，门上方从顶到底都是 '#'，关闭的门挡路、打开后可通过
-    for (let y = door.y; y < door.y + door.h; y++) expect(tileAt(lv, door.x, y)).toBe('.');
-    for (let y = 0; y < door.y; y++) expect(tileAt(lv, door.x, y)).toBe('#');
-  });
-
-  it('1-3 三缺一：两块板各管一扇门，两扇门并排成闸；单个身体不可能同时压住两块板', () => {
-    const lv = levelById('1-3');
-    expect(lv.plates).toHaveLength(2);
-    expect(lv.doors).toHaveLength(2);
-    const [p1, p2] = lv.plates!;
-    const [d1, d2] = lv.doors!;
-    // 两块板分别指向不同的门（p1→d1、p2→d2），两扇门并排，必须同时打开才能通过
-    expect(p1.targets).toEqual([d1.id]);
-    expect(p2.targets).toEqual([d2.id]);
-    expect(d1.id).not.toBe(d2.id);
-    expect(d2.x).toBe(d1.x + d1.w);
-    expect(d1.x + d1.w + d2.w).toBeLessThanOrEqual(lv.exit.x);
-    // 门上方是实心墙（跳不过去），门洞本身为空
-    for (const door of [d1, d2]) {
-      for (let y = 0; y < door.y; y++) expect(tileAt(lv, door.x, y)).toBe('#');
-      for (let y = door.y; y < door.y + door.h; y++) expect(tileAt(lv, door.x, y)).toBe('.');
-    }
-    // 单个身体（脚部 20px 宽）在任意 x 位置都不可能同时压住两块板
-    const r1 = getPlateRect(p1);
-    const r2 = getPlateRect(p2);
-    let bothPossible = false;
-    for (let x = 0; x <= lv.width * TILE; x += 0.25) {
-      const feet: Rect = { x: x - PLAYER_W / 2, y: r1.y, w: PLAYER_W, h: r1.h };
-      if (overlaps(feet, r1) && overlaps(feet, r2)) {
-        bothPossible = true;
-        break;
-      }
-    }
-    expect(bothPossible).toBe(false);
-  });
-
-  it('1-4 填坑：3 格宽、2 格深的尖刺坑（坑底一行 ^），右岸比左地面高 1 格（防止土狼跳单人跨过）', () => {
-    const lv = levelById('1-4');
     const pitCols = [4, 5, 6];
     // 坑宽 3 格：第 13 行为空、第 14 行整行为尖刺
     for (const c of pitCols) {
@@ -220,8 +157,8 @@ describe('各关设计目标的结构断言', () => {
     expect((lv.exit.y + lv.exit.h) * TILE).toBe(rightBankTop);
   });
 
-  it('1-5 人梯：出口在高 4 格的台子上（两个分身叠罗汉才够得着）', () => {
-    const lv = levelById('1-5');
+  it('1-1 人梯：出口在高 4 格的台子上（两个分身叠罗汉才够得着）', () => {
+    const lv = levelById('1-1');
     const floorTop = surfaceTopAt(lv, 1);
     const platformTop = surfaceTopAt(lv, 8);
     expect(floorTop).toBe(14 * TILE);
