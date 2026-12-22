@@ -1,0 +1,98 @@
+{
+  "_format": [
+    "levels/solutions.json —— 每关的可复现解法（按键宏），由 levels/replay.ts 解释执行，tools/validate-levels.ts 与 tests/levels.test.ts 回放校验。",
+    "levels[关卡id].attempts 是按顺序执行的若干次尝试（每一遍）；bodies 是该脚本用掉的自己数（= 尝试次数 = par）。",
+    "每次尝试从出生点开始（createSimState + createRecorder.record 出生帧），每个 tick 调一次 stepSim 并 record。",
+    "每次尝试由若干步骤组成：",
+    "  { \"hold\": \"right\" | \"left\" | \"none\", \"ticks\": N }   按住该方向 N 个 tick（60 tick = 1 秒），不跳。",
+    "  { \"hold\": \"right\", \"jump\": true, \"ticks\": N }        本步骤第 1 个 tick 按下跳跃（边沿触发），同时按住方向 N 个 tick。",
+    "  { \"wait\": N }                                           空等 N 个 tick（不按任何键）。",
+    "  { \"freeze\": true }                                      立即「定格」结束本遍并留下分身（必须是本遍最后一步）。",
+    "尝试在过关（won）/ 死亡（dead）/ 超时（timeout）时自动结束，之后的步骤被忽略；死亡或超时同样留下分身。",
+    "回放断言：过关且 bodyCount <= par（本文件所有脚本都恰好用 par 个自己）；过程中不得出现连续 60 tick 状态无变化（卡死）。"
+  ],
+  "levels": {
+    "1-1": {
+      "bodies": 2,
+      "note": "第 1 遍走到 3 格高台墙边定格，留下垫脚石分身①；第 2 遍走到墙边（与分身①重叠）起跳落到它头顶，再从头顶起跳向右上方的高台，走进出口。",
+      "attempts": [
+        [
+          { "hold": "right", "ticks": 78 },
+          { "freeze": true }
+        ],
+        [
+          { "hold": "right", "ticks": 78 },
+          { "hold": "right", "jump": true, "ticks": 34 },
+          { "hold": "right", "jump": true, "ticks": 60 }
+        ]
+      ]
+    },
+    "1-2": {
+      "bodies": 2,
+      "note": "第 1 遍走到压力板 p1 上（x≈80）定格，分身① 压住 p1 让门 d1 常开；第 2 遍一路向右穿过打开的门，走进出口。",
+      "attempts": [
+        [
+          { "hold": "right", "ticks": 15 },
+          { "freeze": true }
+        ],
+        [
+          { "hold": "right", "ticks": 120 }
+        ]
+      ]
+    },
+    "1-3": {
+      "bodies": 3,
+      "note": "两块压力板分别控制两扇并排的门（p1→d1、p2→d2，两扇门同时打开才能通过这道双门闸；单块板无法同时压住两块板）。第 1 遍停在 p1 上定格，第 2 遍停在 p2 上定格，第 3 遍穿过双门走进出口。",
+      "attempts": [
+        [
+          { "hold": "right", "ticks": 22 },
+          { "freeze": true }
+        ],
+        [
+          { "hold": "right", "ticks": 67 },
+          { "freeze": true }
+        ],
+        [
+          { "hold": "right", "ticks": 140 }
+        ]
+      ]
+    },
+    "1-4": {
+      "bodies": 2,
+      "note": "第 1 遍助跑后从坑沿起跳、跳进 3 格宽 2 格深的尖刺坑，撞到对岸坑壁后落在坑底尖刺上死亡，分身① 停在坑里（x=214, y≈466.7）；第 2 遍走到坑沿等 20 tick 让分身① 落定，起跳落到它头顶（y≈438.7），再起跳向右上方跳上右岸，走进出口。注意：右岸比左侧地面高 1 格——若两侧同高，单人在走出坑沿后 2~4 tick 内起跳（土狼时间 COYOTE_TICKS=5）可实测直接跨过 3 格坑（jump@45/46/47 均可过关），par=2 就不成立了；抬高右岸后单人最远只能到 x≈205.9（落上右岸需 x>214），必须踩分身。",
+      "attempts": [
+        [
+          { "hold": "right", "ticks": 42 },
+          { "hold": "right", "jump": true, "ticks": 100 }
+        ],
+        [
+          { "hold": "right", "ticks": 42 },
+          { "wait": 20 },
+          { "hold": "right", "jump": true, "ticks": 45 },
+          { "hold": "right", "jump": true, "ticks": 80 }
+        ]
+      ]
+    },
+    "1-5": {
+      "bodies": 3,
+      "note": "第 1 遍走到 4 格高台墙边（x=182）定格，分身① 站在地面；第 2 遍走到同一位置起跳落到分身① 头顶（y=420）后定格，分身② 叠在分身① 头上；第 3 遍走到墙边等 20 tick 让分身② 叠好，起跳落到分身② 头顶（y=392），再从 y=392 起跳（最高点约 315.5，台面 320，余量约 4.5px）向右上方落上台面，走进出口。",
+      "attempts": [
+        [
+          { "hold": "right", "ticks": 63 },
+          { "freeze": true }
+        ],
+        [
+          { "hold": "right", "ticks": 63 },
+          { "hold": "right", "jump": true, "ticks": 34 },
+          { "freeze": true }
+        ],
+        [
+          { "hold": "right", "ticks": 63 },
+          { "wait": 20 },
+          { "hold": "right", "jump": true, "ticks": 34 },
+          { "hold": "right", "jump": true, "ticks": 80 }
+        ]
+      ]
+    }
+  }
+}

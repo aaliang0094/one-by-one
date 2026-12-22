@@ -1,0 +1,23 @@
+{
+  "name": "xiongdi-zhuwo",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "《兄弟助我》——每次重来都会多一个上一遍的自己来帮你的单指解谜平台小游戏",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "validate:levels": "tsx tools/validate-levels.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}
